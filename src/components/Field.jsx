@@ -1,0 +1,277 @@
+import { useRef, useState } from 'react';
+import { imageSrc, uploadImage } from '../api';
+import Icon from './Icon';
+
+// Text field 1 column leta hai, baaki sab (textarea, image, list, items) poori width
+function isFullWidth(field) {
+  return field.full || ['textarea', 'image', 'list', 'items'].includes(field.type);
+}
+
+function Label({ field, children }) {
+  return (
+    <label
+      className={`flex flex-col gap-1.5 text-[13px] font-bold ${
+        isFullWidth(field) ? 'sm:col-span-2' : ''
+      }`}
+    >
+      <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+        {field.label}
+        {field.hint && (
+          <span className="text-xs font-medium text-muted">{field.hint}</span>
+        )}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+function ImageField({ field, value, onChange, compact }) {
+  const [isUploading, setIsUploading] = useState(false);
+  const inputRef = useRef(null);
+
+  async function handleFile(event) {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    setIsUploading(true);
+    try {
+      onChange(await uploadImage(file));
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setIsUploading(false);
+    }
+  }
+
+  return (
+    <div
+      className={`flex flex-col gap-1.5 text-[13px] font-bold ${
+        isFullWidth(field) ? 'sm:col-span-2' : ''
+      }`}
+    >
+      {field.label}
+      <button
+        type="button"
+        onClick={() => inputRef.current.click()}
+        disabled={isUploading}
+        className={`group relative block w-full cursor-pointer overflow-hidden rounded-xl border border-dashed border-line bg-page p-0 ${
+          compact ? 'aspect-video' : 'aspect-16/6 sm:w-1/2'
+        }`}
+      >
+        {value && (
+          <img
+            src={imageSrc(value)}
+            alt=""
+            className="size-full object-cover"
+          />
+        )}
+        <span
+          className={`absolute inset-0 flex flex-col items-center justify-center gap-2 font-sans text-xs font-bold transition ${
+            value
+              ? 'bg-purple-dark/60 text-white opacity-0 group-hover:opacity-100'
+              : 'text-muted'
+          } ${isUploading ? 'opacity-100' : ''}`}
+        >
+          <span className="grid size-9 place-items-center rounded-full bg-white text-purple shadow">
+            <Icon name="upload" size={16} />
+          </span>
+          {isUploading ? 'Uploading...' : 'Click to upload image'}
+        </span>
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFile}
+        className="hidden"
+      />
+      <span className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => inputRef.current.click()}
+          disabled={isUploading}
+          className="chip border-purple/40 text-purple"
+        >
+          {value ? 'Change image' : 'Upload image'}
+        </button>
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            className="chip border-red-200 text-red-600"
+          >
+            Clear image
+          </button>
+        )}
+      </span>
+    </div>
+  );
+}
+
+// Cards ki grid: add, delete aur aage/peeche kar sakte hain
+function ItemsField({ field, value, onChange }) {
+  const hasImage = field.fields.some((subField) => subField.type === 'image');
+
+  function updateItem(index, name, newValue) {
+    const items = [...value];
+    items[index] = { ...items[index], [name]: newValue };
+    onChange(items);
+  }
+
+  function moveItem(index, direction) {
+    const items = [...value];
+    const [item] = items.splice(index, 1);
+    items.splice(index + direction, 0, item);
+    onChange(items);
+  }
+
+  function deleteItem(index) {
+    if (!confirm('Ye item delete karna hai?')) return;
+    onChange(value.filter((_, i) => i !== index));
+  }
+
+  function addItem() {
+    const emptyItem = {};
+    field.fields.forEach(
+      (subField) =>
+        (emptyItem[subField.name] = ['items', 'list'].includes(subField.type)
+          ? []
+          : ''),
+    );
+    onChange([...value, emptyItem]);
+  }
+
+  return (
+    <div className="flex flex-col gap-4 sm:col-span-2">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <span className="text-[11px] font-extrabold tracking-[.06em] text-purple uppercase">
+            {field.label}
+          </span>
+          <h3 className="m-0 text-base font-extrabold">
+            {value.length} {value.length === 1 ? 'item' : 'items'}
+          </h3>
+        </div>
+        <button
+          type="button"
+          onClick={addItem}
+          className="button rounded-lg bg-purple px-4 py-2 text-xs text-white"
+        >
+          <Icon name="plus" size={14} />
+          Add Item
+        </button>
+      </div>
+
+      <div
+        className={`grid gap-4 sm:grid-cols-2 ${hasImage ? '' : 'xl:grid-cols-3'}`}
+      >
+        {value.map((item, index) => (
+          <div
+            key={item._id || index}
+            className="relative flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 pt-11 shadow-sm"
+          >
+            <div className="absolute top-3 right-3 left-4 flex items-center gap-1.5">
+              <span className="mr-auto text-xs font-extrabold text-muted">
+                #{index + 1}
+              </span>
+              <button
+                type="button"
+                disabled={index === 0}
+                onClick={() => moveItem(index, -1)}
+                className="icon-button size-6.5 rounded-full"
+                aria-label="Move left"
+              >
+                <Icon name="left" size={13} />
+              </button>
+              <button
+                type="button"
+                disabled={index === value.length - 1}
+                onClick={() => moveItem(index, 1)}
+                className="icon-button size-6.5 rounded-full"
+                aria-label="Move right"
+              >
+                <Icon name="right" size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={() => deleteItem(index)}
+                className="icon-button size-6.5 rounded-full text-red-500! hover:border-red-500!"
+                aria-label="Delete"
+              >
+                <Icon name="close" size={13} />
+              </button>
+            </div>
+            {field.fields.map((subField) => (
+              <Field
+                key={subField.name}
+                field={{ ...subField, full: false }}
+                value={item[subField.name]}
+                compact
+                onChange={(newValue) =>
+                  updateItem(index, subField.name, newValue)
+                }
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function Field({ field, value, onChange, compact = false }) {
+  if (field.type === 'image') {
+    return (
+      <ImageField
+        field={compact ? { ...field, full: false, type: '' } : field}
+        value={value}
+        onChange={onChange}
+        compact={compact}
+      />
+    );
+  }
+
+  if (field.type === 'items') {
+    return <ItemsField field={field} value={value || []} onChange={onChange} />;
+  }
+
+  // Card ke andar sab fields ek hi column mein
+  const labelField = compact ? { ...field, full: false, type: '' } : field;
+
+  if (field.type === 'list') {
+    return (
+      <Label field={{ ...labelField, hint: 'Ek line mein ek item' }}>
+        <textarea
+          rows={5}
+          className="input resize-y leading-relaxed"
+          value={(value || []).join('\n')}
+          onChange={(event) => onChange(event.target.value.split('\n'))}
+        />
+      </Label>
+    );
+  }
+
+  if (field.type === 'textarea') {
+    return (
+      <Label field={labelField}>
+        <textarea
+          rows={compact ? 3 : 4}
+          className="input resize-y leading-relaxed"
+          value={value || ''}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </Label>
+    );
+  }
+
+  return (
+    <Label field={labelField}>
+      <input
+        className="input"
+        placeholder={field.placeholder || `Enter ${field.label.toLowerCase()}`}
+        value={value || ''}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </Label>
+  );
+}

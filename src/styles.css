@@ -1,0 +1,154 @@
+@import 'tailwindcss';
+
+/* Website wala hi font aur rang */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/plus-jakarta-sans-latin.woff2') format('woff2');
+}
+
+@theme {
+  --font-sans:
+    'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-page: #f3f7ff;
+  --color-ink: #171b23;
+  --color-purple: #2459B8;
+  --color-purple-dark: #12389e;
+  --color-gold: #d9a640;
+  --color-gold-dark: #a8721c;
+  --color-gold-light: #fbf1d6;
+  --color-muted: #4f5869;
+  --color-line: #dce4ef;
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Utility classes (px-4, rounded-full...) inhein override kar sakti hain */
+@layer components {
+  .input {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    background: var(--color-page);
+    padding: 11px 14px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    color: inherit;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s,
+      background 0.15s;
+  }
+
+  .input:focus {
+    border-color: var(--color-purple);
+    background: white;
+    box-shadow: 0 0 0 4px rgb(36 89 184 / 0.12);
+    outline: none;
+  }
+
+  .card {
+    border: 1px solid var(--color-line);
+    border-radius: 24px;
+    background: white;
+    box-shadow: 0 1px 2px rgb(23 27 35 / 0.04);
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+    border-radius: 999px;
+    padding: 11px 22px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      transform 0.15s,
+      opacity 0.15s;
+  }
+
+  .button:hover {
+    transform: translateY(-1px);
+  }
+
+  .button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .icon-button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    background: white;
+    color: var(--color-muted);
+    cursor: pointer;
+  }
+
+  .icon-button:hover:not(:disabled) {
+    border-color: var(--color-purple);
+    color: var(--color-purple);
+  }
+
+  .icon-button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* Chhota outline button: Change image, Clear image */
+  .chip {
+    border: 1px solid;
+    border-radius: 8px;
+    background: white;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .chip:hover:not(:disabled) {
+    background: var(--color-page);
+  }
+
+  .chip:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Website ke hero jaisa glow */
+  .glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    pointer-events: none;
+  }
+}
+
+.toast {
+  animation: toast-in 0.25s ease-out;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

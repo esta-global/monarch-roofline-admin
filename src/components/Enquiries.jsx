@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { deleteEnquiry, getEnquiries, updateEnquiryStatus } from '../api';
+import { confirmDialog } from './ConfirmDialog';
 import Icon from './Icon';
 
 const filters = [
@@ -165,9 +166,13 @@ export default function Enquiries() {
   }
 
   async function remove(enquiry) {
-    if (!confirm(`${enquiry.name} ki enquiry delete karni hai? Ye wapas nahi aayegi.`)) {
-      return;
-    }
+    const isConfirmed = await confirmDialog({
+      title: 'Delete this enquiry?',
+      message: `The enquiry from ${enquiry.name} will be permanently deleted. This cannot be undone.`,
+      icon: 'trash',
+      confirmLabel: 'Delete',
+    });
+    if (!isConfirmed) return;
     try {
       await deleteEnquiry(enquiry._id);
       setEnquiries(enquiries.filter((item) => item._id !== enquiry._id));
@@ -200,7 +205,7 @@ export default function Enquiries() {
         <div>
           <h1 className="m-0 text-2xl font-extrabold tracking-tight">Enquiries</h1>
           <p className="m-0 mt-1 text-sm text-muted">
-            Website ke "Get your free quote" form se aayi enquiries. Nayi sabse upar.
+            Enquiries sent through the quote forms on your website, newest first.
           </p>
         </div>
         <button
@@ -254,12 +259,12 @@ export default function Enquiries() {
         <div className="card grid place-items-center gap-2 px-6 py-14 text-center">
           <Icon name="mail" size={28} className="text-muted" />
           <strong>
-            {enquiries.length === 0 ? 'Abhi koi enquiry nahi aayi.' : 'Koi enquiry nahi mili.'}
+            {enquiries.length === 0 ? 'No enquiries yet.' : 'No enquiries found.'}
           </strong>
           <span className="text-sm text-muted">
             {enquiries.length === 0
-              ? 'Website ke quote form se aayi enquiries yahan dikhengi.'
-              : 'Filter ya search badal kar dekhein.'}
+              ? 'Enquiries from your website quote forms will appear here.'
+              : 'Try a different filter or search.'}
           </span>
         </div>
       )}

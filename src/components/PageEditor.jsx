@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { saveSection } from '../api';
 import Field from './Field';
+import { confirmDialog } from './ConfirmDialog';
 import Icon from './Icon';
 
 const tips = [
-  'Headings chhoti rakhein taake mobile par cards saaf dikhein.',
-  'Service aur project photos saaf, sharp aur ek jaise size ki rakhein.',
-  'Description 2-3 lines mein rakhein taake section aasani se padha jaye.',
+  'Keep headings short so cards look tidy on mobile.',
+  'Use clear, sharp photos of a similar size.',
+  'Keep descriptions to two or three lines so they are easy to read.',
 ];
 
 // "list" fields mein khali lines save nahi karni
@@ -20,6 +21,17 @@ function removeEmptyLines(fields, values) {
     }
   });
   return cleaned;
+}
+
+// Har section ki values, key = section.key.
+// Case study jaise sections "select" se bade object ka sirf ek hissa lete hain
+function readValues(page, content) {
+  return Object.fromEntries(
+    page.sections.map((section) => [
+      section.key,
+      section.select ? section.select(content) : content[section.key],
+    ]),
+  );
 }
 
 // Ek section ka card: "HOMEPAGE / Hero Banner" heading aur uske fields
@@ -59,21 +71,12 @@ export default function PageEditor({
   onDirtyChange,
   onBack,
 }) {
-  // Har section ki values, key = section.key.
-  // Case study jaise sections "select" se bade object ka sirf ek hissa lete hain
-  const [values, setValues] = useState(() =>
-    Object.fromEntries(
-      page.sections.map((section) => [
-        section.key,
-        section.select ? section.select(content) : content[section.key],
-      ]),
-    ),
-  );
+  const [values, setValues] = useState(() => readValues(page, content));
   // Sirf badle hue sections save hote hain
   const [dirtyKeys, setDirtyKeys] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
   const [toast, setToast] = useState(null);
-  const label = page.title.replace(' ', '').toUpperCase();
+  const label = page.title.toUpperCase();
 
   function changeValue(sectionKey, name, value) {
     setValues({
@@ -91,11 +94,26 @@ export default function PageEditor({
     setTimeout(() => setToast(null), 3000);
   }
 
+  // Saare unsaved changes hatao, form mein wapas saved content
+  async function discardChanges() {
+    const isConfirmed = await confirmDialog({
+      title: 'Discard changes?',
+      message: 'This page will go back to the last saved version.',
+      confirmLabel: 'Discard',
+      cancelLabel: 'Keep editing',
+    });
+    if (!isConfirmed) return;
+    setValues(readValues(page, content));
+    setDirtyKeys([]);
+    onDirtyChange(false);
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
+    if (dirtyKeys.length === 0) return;
     setIsSaving(true);
+    let homePage;
     try {
-      let homePage;
       // Har save ke baad naya data, taake ek hi project ke 2 sections ek dusre ko na mitayein
       let latest = content;
       for (const key of dirtyKeys) {
@@ -107,11 +125,17 @@ export default function PageEditor({
         );
         latest = homePage;
       }
-      if (homePage) onSaved(homePage);
+      if (homePage) {
+        // API ne jo save kiya wahi form mein (jaise naam se bana Page URL, naye items ki _id)
+        setValues(readValues(page, homePage));
+        onSaved(homePage);
+      }
       setDirtyKeys([]);
       onDirtyChange(false);
-      showToast('success', 'Changes saved! Website par live hain.');
+      showToast('success', 'Changes saved. They are now live on the website.');
     } catch (error) {
+      // Error se pehle jo sections save ho gaye, unka naya content rakho (Discard isi par wapas jata hai)
+      if (homePage) onSaved(homePage);
       showToast('error', error.message);
     } finally {
       setIsSaving(false);
@@ -169,24 +193,30 @@ export default function PageEditor({
             />
           ))}
 
-          {/* Save bar, scroll karte waqt neeche chipka rehta hai */}
-          <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-ink px-5 py-4 text-white shadow-2xl shadow-ink/30">
-            <div>
-              <strong className="block text-sm">{page.title}</strong>
-              <span className="text-xs text-white/70">
-                {dirtyKeys.length > 0
-                  ? `${dirtyKeys.length} section(s) mein changes save hone baaki hain.`
-                  : `${page.title} ke sections save karein.`}
+          {/* Save bar: sirf tab dikhta hai jab kuch save karna baaki ho, neeche chipka rehta hai */}
+          {dirtyKeys.length > 0 && (
+            <div className="slide-up sticky bottom-4 z-10 flex items-center gap-3 self-center rounded-full bg-ink py-1.5 pr-1.5 pl-4 text-white shadow-xl shadow-ink/30">
+              <span className="flex items-center gap-2 text-xs font-semibold whitespace-nowrap">
+                <span className="size-2 rounded-full bg-gold" />
+                Unsaved changes
               </span>
+              <button
+                type="button"
+                onClick={discardChanges}
+                disabled={isSaving}
+                className="cursor-pointer rounded-full border-0 bg-transparent px-2 py-2 font-sans text-xs font-bold text-white/70 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Discard
+              </button>
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="button rounded-full bg-purple px-4 py-2 text-xs text-white"
+              >
+                {isSaving ? 'Saving...' : 'Save changes'}
+              </button>
             </div>
-            <button
-              type="submit"
-              disabled={isSaving || dirtyKeys.length === 0}
-              className="button rounded-xl bg-purple px-6 text-white shadow-lg shadow-purple/40"
-            >
-              {isSaving ? 'Saving...' : 'Update Details'}
-            </button>
-          </div>
+          )}
         </div>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-22">
@@ -243,8 +273,9 @@ export default function PageEditor({
       {toast && (
         <div
           role="status"
-          className={`toast fixed right-6 bottom-6 z-50 flex items-center gap-3 rounded-2xl px-5 py-4 text-sm font-semibold text-white shadow-2xl ${
-            toast.type === 'success' ? 'bg-purple-dark' : 'bg-red-600'
+          className={`toast fixed right-6 z-50 flex items-center gap-3 rounded-2xl px-5 py-4 text-sm font-semibold text-white shadow-2xl ${
+            // Error par save bar bhi dikhta hai, isliye message uske upar
+            toast.type === 'success' ? 'bottom-6 bg-purple-dark' : 'bottom-20 bg-red-600'
           }`}
         >
           <span

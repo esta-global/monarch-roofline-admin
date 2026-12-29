@@ -142,13 +142,37 @@ body {
   }
 }
 
-.toast {
+.toast,
+.slide-up {
   animation: toast-in 0.25s ease-out;
+}
+
+.confirm-dialog {
+  animation: dialog-in 0.18s ease-out;
+}
+
+.confirm-dialog::backdrop {
+  background: rgb(23 27 35 / 0.5);
+  backdrop-filter: blur(3px);
+  animation: backdrop-in 0.18s ease-out;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
     transform: translateY(12px);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
   }
 }

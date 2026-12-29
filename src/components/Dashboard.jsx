@@ -1,64 +1,97 @@
 import { useEffect, useState } from 'react';
-import { getEnquiries, SITE_URL } from '../api';
+import { getEnquiries, updateEnquiryStatus } from '../api';
 import Icon from './Icon';
 
 // Dashboard par kitni latest enquiries dikhani hain
 const LATEST_COUNT = 5;
+const DAY = 24 * 60 * 60 * 1000;
 
-// "2 Nov 2026, 14:05". Purani enquiries mein createdAt nahi, to MongoDB id ke pehle 8 hex se time
-function formatDate(enquiry) {
-  const date =
-    enquiry.createdAt || parseInt(enquiry._id.slice(0, 8), 16) * 1000;
-  return new Date(date).toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
+const isNew = (enquiry) => enquiry.status !== 'contacted';
+
+// Purani enquiries mein createdAt nahi, to MongoDB id ke pehle 8 hex se time
+function getDate(enquiry) {
+  return new Date(
+    enquiry.createdAt || parseInt(enquiry._id.slice(0, 8), 16) * 1000,
+  );
+}
+
+// "Today, 14:05", "Yesterday, 09:30" ya "2 Nov 2026, 14:05"
+function formatDate(date) {
+  const time = date.toLocaleTimeString('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
   });
+  const day = date.toDateString();
+  if (day === new Date().toDateString()) return `Today, ${time}`;
+  if (day === new Date(Date.now() - DAY).toDateString()) {
+    return `Yesterday, ${time}`;
+  }
+  const label = date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  return `${label}, ${time}`;
 }
 
-function StatCard({ label, value, tone }) {
+function StatCard({ icon, label, value, tone }) {
   return (
-    <div className="card flex flex-col gap-1 px-6 py-5">
-      <span className="text-xs font-extrabold tracking-[.08em] text-muted uppercase">
-        {label}
+    <div className="card flex items-center gap-4 rounded-2xl p-4 sm:p-5">
+      <span
+        className={`hidden size-11 shrink-0 place-items-center rounded-xl sm:grid ${tone}`}
+      >
+        <Icon name={icon} size={20} />
       </span>
-      <span className={`text-3xl font-extrabold ${tone}`}>{value}</span>
+      <div className="min-w-0">
+        <strong className="block text-2xl leading-tight font-extrabold">
+          {value}
+        </strong>
+        <span className="text-[13px] font-semibold text-muted">{label}</span>
+      </div>
     </div>
   );
 }
 
-function LatestEnquiry({ enquiry }) {
-  const isNew = enquiry.status !== 'contacted';
+function LatestEnquiry({ enquiry, onContacted }) {
+  const contactLink =
+    'inline-flex min-w-0 items-center gap-1.5 text-ink no-underline hover:text-purple';
 
   return (
-    <li className="flex flex-wrap items-start justify-between gap-4 border-t border-line px-6 py-4 first:border-t-0">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line px-5 py-4">
+      <span
+        className={`grid size-10 shrink-0 place-items-center rounded-full text-sm font-extrabold uppercase ${
+          isNew(enquiry) ? 'bg-gold-light text-gold-dark' : 'bg-page text-muted'
+        }`}
+        aria-hidden="true"
+      >
+        {enquiry.name.charAt(0)}
+      </span>
+
+      <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <strong className="text-[15px]">{enquiry.name}</strong>
           {enquiry.service && (
-            <span className="rounded-lg bg-purple/10 px-2.5 py-0.5 text-xs font-bold text-purple">
+            <span className="rounded-md bg-purple/10 px-2 py-0.5 text-xs font-bold text-purple">
               {enquiry.service}
             </span>
           )}
+          <span className="text-xs text-muted">
+            {formatDate(getDate(enquiry))}
+          </span>
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {enquiry.phone && (
             <a
               href={`tel:${enquiry.phone.replace(/\s/g, '')}`}
-              className="inline-flex items-center gap-1.5 text-ink no-underline hover:text-purple"
+              className={contactLink}
             >
-              <Icon name="phone" size={13} className="text-muted" />
+              <Icon name="phone" size={13} className="shrink-0 text-muted" />
               {enquiry.phone}
             </a>
           )}
-          <a
-            href={`mailto:${enquiry.email}`}
-            className="inline-flex items-center gap-1.5 text-ink no-underline hover:text-purple"
-          >
-            <Icon name="mail" size={13} className="text-muted" />
-            {enquiry.email}
+          <a href={`mailto:${enquiry.email}`} className={contactLink}>
+            <Icon name="mail" size={13} className="shrink-0 text-muted" />
+            <span className="truncate">{enquiry.email}</span>
           </a>
         </div>
         {enquiry.message && (
@@ -67,25 +100,30 @@ function LatestEnquiry({ enquiry }) {
           </p>
         )}
       </div>
-      <div className="flex flex-col items-end gap-1.5">
-        <span
-          className={`rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ${
-            isNew
-              ? 'bg-gold-light text-gold-dark'
-              : 'bg-emerald-50 text-emerald-700'
-          }`}
+
+      {isNew(enquiry) ? (
+        <button
+          type="button"
+          onClick={() => onContacted(enquiry)}
+          className="chip border-line text-purple"
         >
-          {isNew ? 'New' : 'Contacted'}
+          Mark as contacted
+        </button>
+      ) : (
+        <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+          <Icon name="check" size={14} />
+          Contacted
         </span>
-        <span className="text-xs whitespace-nowrap text-muted">
-          {formatDate(enquiry)}
-        </span>
-      </div>
+      )}
     </li>
   );
 }
 
-export default function Dashboard({ onViewAll }) {
+// "1 service", "6 services"
+const count = (items, word) =>
+  `${items.length} ${word}${items.length === 1 ? '' : 's'}`;
+
+export default function Dashboard({ content, onNavigate }) {
   const [enquiries, setEnquiries] = useState(null);
   const [error, setError] = useState('');
 
@@ -95,99 +133,156 @@ export default function Dashboard({ onViewAll }) {
       .catch((error) => setError(error.message));
   }, []);
 
-  const newCount =
-    enquiries?.filter((item) => item.status !== 'contacted').length || 0;
+  async function markContacted(enquiry) {
+    setError('');
+    try {
+      const updated = await updateEnquiryStatus(enquiry._id, 'contacted');
+      setEnquiries((items) =>
+        items.map((item) => (item._id === updated._id ? updated : item)),
+      );
+    } catch (error) {
+      setError(error.message);
+    }
+  }
+
+  const all = enquiries || [];
+  const newCount = all.filter(isNew).length;
+  const weekCount = all.filter(
+    (item) => Date.now() - getDate(item) < 7 * DAY,
+  ).length;
   // API nayi enquiry pehle bhejta hai
-  const latest = (enquiries || []).slice(0, LATEST_COUNT);
+  const latest = all.slice(0, LATEST_COUNT);
+  const stat = (value) => (enquiries ? value : '–');
+
+  let summary = 'Your website enquiries and content in one place.';
+  if (newCount > 0) {
+    summary = `You have ${newCount} new ${newCount === 1 ? 'enquiry' : 'enquiries'} to follow up.`;
+  } else if (all.length > 0) {
+    summary = 'You’re all caught up. There are no new enquiries.';
+  }
+
+  const shortcuts = [
+    ['home', 'home', 'Home page', 'Banner, about and reviews'],
+    ['serviceList', 'grid', 'Services', count(content.serviceList.items, 'service')],
+    ['caseStudies', 'folder', 'Case studies', count(content.caseStudies.items, 'project')],
+    ['serviceAreas', 'pin', 'Service areas', count(content.areasContent.items, 'area')],
+    ['faqPage', 'quote', 'FAQs', count(content.faqPageContent.items, 'question')],
+    ['settings', 'phone', 'Contact details', content.settings.phone],
+  ];
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      {/* Website ke hero jaisa welcome banner */}
-      <div className="relative flex flex-col justify-center overflow-hidden rounded-[28px] px-7 py-9 shadow-[0_8px_30px_-12px_#2459b8] text-[#2459b8] sm:px-10 sm:py-12">
-        <div className="relative flex flex-wrap items-end justify-between gap-6">
-          <div className="flex max-w-xl flex-col gap-3">
-            <span className="text-sm font-bold text-gold">Home Page CMS</span>
-            <h1 className="m-0 text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">
-              Welcome back!
-            </h1>
-            <p className="m-0 text-[15px] leading-relaxed text-black/70">
-              Website ke quote form se aayi latest enquiries neeche hain. Pages
-              edit karne ke liye sidebar use karein.
-            </p>
-          </div>
-          <a
-            href={SITE_URL}
-            target="_blank"
-            className="button bg-gold text-purple-dark no-underline"
-          >
-            View website
-            <Icon name="external" size={16} />
-          </a>
-        </div>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div>
+        <h1 className="m-0 text-2xl font-extrabold tracking-tight">Dashboard</h1>
+        <p className="m-0 mt-1 text-sm text-muted">{summary}</p>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
-          label="Total enquiries"
-          value={enquiries ? enquiries.length : '–'}
-          tone="text-ink"
+          icon="mail"
+          label="New enquiries"
+          value={stat(newCount)}
+          tone="bg-gold-light text-gold-dark"
         />
         <StatCard
-          label="New"
-          value={enquiries ? newCount : '–'}
-          tone="text-gold-dark"
+          icon="up"
+          label="Last 7 days"
+          value={stat(weekCount)}
+          tone="bg-purple/10 text-purple"
         />
         <StatCard
+          icon="check"
           label="Contacted"
-          value={enquiries ? enquiries.length - newCount : '–'}
-          tone="text-emerald-700"
+          value={stat(all.length - newCount)}
+          tone="bg-emerald-50 text-emerald-700"
+        />
+        <StatCard
+          icon="folder"
+          label="Total enquiries"
+          value={stat(all.length)}
+          tone="bg-page text-muted"
         />
       </div>
 
-      <section className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="m-0 text-xs font-extrabold tracking-[.08em] text-gold-dark uppercase">
-            Latest enquiries
-          </h2>
-          <button
-            type="button"
-            onClick={onViewAll}
-            className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-sans text-sm font-bold text-purple hover:underline"
-          >
-            View all
-            <Icon name="arrow" size={15} />
-          </button>
-        </div>
+      {error && (
+        <p
+          role="alert"
+          className="m-0 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
+        >
+          {error}
+        </p>
+      )}
 
-        {error && (
-          <p
-            role="alert"
-            className="m-0 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
-          >
-            {error}
-          </p>
-        )}
-
-        {!enquiries && !error && <p className="m-0 text-muted">Loading...</p>}
-
-        {enquiries && latest.length === 0 && (
-          <div className="card grid place-items-center gap-2 px-6 py-14 text-center">
-            <Icon name="mail" size={28} className="text-muted" />
-            <strong>Abhi koi enquiry nahi aayi.</strong>
-            <span className="text-sm text-muted">
-              Website ke quote form se aayi enquiries yahan dikhengi.
-            </span>
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <section className="card overflow-hidden rounded-2xl">
+          <div className="flex items-center justify-between gap-4 px-5 py-4">
+            <h2 className="m-0 text-base font-extrabold">Latest enquiries</h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('enquiries')}
+              className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-sans text-sm font-bold text-purple hover:underline"
+            >
+              View all
+              <Icon name="arrow" size={15} />
+            </button>
           </div>
-        )}
 
-        {latest.length > 0 && (
-          <ul className="card m-0 list-none p-0">
-            {latest.map((enquiry) => (
-              <LatestEnquiry key={enquiry._id} enquiry={enquiry} />
+          {!enquiries && !error && (
+            <p className="m-0 border-t border-line px-5 py-8 text-sm text-muted">
+              Loading...
+            </p>
+          )}
+
+          {enquiries && latest.length === 0 && (
+            <div className="grid place-items-center gap-2 border-t border-line px-6 py-12 text-center">
+              <Icon name="mail" size={28} className="text-muted" />
+              <strong>No enquiries yet</strong>
+              <span className="text-sm text-muted">
+                Enquiries from your website quote forms will appear here.
+              </span>
+            </div>
+          )}
+
+          {latest.length > 0 && (
+            <ul className="m-0 list-none p-0">
+              {latest.map((enquiry) => (
+                <LatestEnquiry
+                  key={enquiry._id}
+                  enquiry={enquiry}
+                  onContacted={markContacted}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="card rounded-2xl p-2">
+          <h2 className="m-0 px-3 pt-2 pb-2 text-base font-extrabold">
+            Edit your website
+          </h2>
+          <div className="grid sm:grid-cols-2 xl:grid-cols-1">
+            {shortcuts.map(([view, icon, title, detail]) => (
+              <button
+                key={view}
+                type="button"
+                onClick={() => onNavigate(view)}
+                className="flex w-full cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent px-3 py-2.5 text-left font-sans text-ink transition hover:bg-page"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-purple/10 text-purple">
+                  <Icon name={icon} size={17} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <strong className="block text-sm">{title}</strong>
+                  <span className="block truncate text-xs text-muted">
+                    {detail}
+                  </span>
+                </span>
+                <Icon name="right" size={15} className="shrink-0 text-muted" />
+              </button>
             ))}
-          </ul>
-        )}
-      </section>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

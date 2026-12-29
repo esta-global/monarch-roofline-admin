@@ -1,10 +1,6 @@
 import { useState } from 'react';
 import { SITE_URL } from '../api';
-import { servicePages } from '../sections';
 import Icon from './Icon';
-
-// Sidebar ke "Services" menu mein har service page
-const serviceLinks = servicePages.map((page) => [page.key, page.label]);
 
 function NavButton({ icon, label, isActive, hasChildren, isOpen, onClick }) {
   return (
@@ -66,7 +62,7 @@ function NavGroup({ icon, label, links, view, onGo }) {
   );
 }
 
-function Sidebar({ view, caseStudies, onNavigate, onLogout, onClose }) {
+function Sidebar({ view, caseStudies, services, onNavigate, onLogout, onClose }) {
   function go(nextView, sectionKey) {
     onNavigate(nextView, sectionKey);
     onClose();
@@ -82,7 +78,7 @@ function Sidebar({ view, caseStudies, onNavigate, onLogout, onClose }) {
         />
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-4">
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-4 [scrollbar-width:thin] [scrollbar-color:var(--color-line)_transparent]">
         <NavButton
           icon="dashboard"
           label="Dashboard"
@@ -105,14 +101,28 @@ function Sidebar({ view, caseStudies, onNavigate, onLogout, onClose }) {
         <NavGroup
           icon="pages"
           label="Pages"
-          links={[['home', 'Home Page']]}
+          links={[
+            ['home', 'Home Page'],
+            ['aboutPage', 'About Page'],
+            ['serviceAreas', 'Service Areas'],
+            ['faqPage', 'FAQ Page'],
+            ['contactPage', 'Contact Page'],
+          ]}
           view={view}
           onGo={go}
         />
         <NavGroup
           icon="roof"
           label="Services"
-          links={serviceLinks}
+          links={[
+            ['serviceList', 'All Services'],
+            ...services
+              .filter((service) => service._id)
+              .map((service) => [
+                `service-${service._id}`,
+                service.name || 'New service',
+              ]),
+          ]}
           view={view}
           onGo={go}
         />
@@ -148,7 +158,7 @@ function Sidebar({ view, caseStudies, onNavigate, onLogout, onClose }) {
           className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-purple/10 px-4 py-2.5 font-sans text-sm font-bold text-purple hover:bg-purple/15"
         >
           <Icon name="logout" size={15} />
-          Logout
+          Log out
         </button>
       </div>
     </aside>
@@ -158,6 +168,7 @@ function Sidebar({ view, caseStudies, onNavigate, onLogout, onClose }) {
 export default function Layout({
   view,
   caseStudies,
+  services,
   onNavigate,
   onLogout,
   children,
@@ -170,6 +181,7 @@ export default function Layout({
       <div className="fixed inset-y-0 left-0 z-30 hidden border-r border-line lg:block">
         <Sidebar
           caseStudies={caseStudies}
+          services={services}
           view={view}
           onNavigate={onNavigate}
           onLogout={onLogout}
@@ -188,6 +200,7 @@ export default function Layout({
           <div className="relative h-full w-64 shadow-2xl">
             <Sidebar
               caseStudies={caseStudies}
+              services={services}
               view={view}
               onNavigate={onNavigate}
               onLogout={onLogout}

@@ -43,7 +43,7 @@ export default function Login({ onLogin }) {
             Welcome back
           </h1>
           <p className="m-0 text-[15px] text-muted">
-            Website ka content badalne ke liye login karein.
+            Log in to manage your website content.
           </p>
         </div>
 
@@ -68,7 +68,7 @@ export default function Login({ onLogin }) {
           disabled={isLoading}
           className="button mt-1 bg-purple py-3.5 text-white"
         >
-          {isLoading ? 'Logging in...' : 'Login'}
+          {isLoading ? 'Logging in...' : 'Log in'}
           <Icon name="arrow" size={16} />
         </button>
       </form>

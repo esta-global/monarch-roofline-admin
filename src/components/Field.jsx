@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { imageSrc, uploadImage } from '../api';
+import { confirmDialog } from './ConfirmDialog';
 import Icon from './Icon';
 
 // Text field 1 column leta hai, baaki sab (textarea, image, list, items) poori width
@@ -37,7 +38,11 @@ function ImageField({ field, value, onChange, compact }) {
     try {
       onChange(await uploadImage(file));
     } catch (error) {
-      alert(error.message);
+      confirmDialog({
+        title: 'Image not uploaded',
+        message: error.message,
+        cancelLabel: null,
+      });
     } finally {
       setIsUploading(false);
     }
@@ -118,6 +123,7 @@ function ItemsField({ field, value, onChange }) {
     onChange(items);
   }
 
+  // direction: -1 = ek pehle, 1 = ek baad, ya kitni bhi jagah aage/peeche
   function moveItem(index, direction) {
     const items = [...value];
     const [item] = items.splice(index, 1);
@@ -125,8 +131,17 @@ function ItemsField({ field, value, onChange }) {
     onChange(items);
   }
 
-  function deleteItem(index) {
-    if (!confirm('Ye item delete karna hai?')) return;
+  async function deleteItem(index) {
+    // Pehla field aam taur par naam/title hota hai (photo ho to naam nahi dikhate)
+    const [firstField] = field.fields;
+    const name = firstField.type ? '' : value[index][firstField.name];
+    const isConfirmed = await confirmDialog({
+      title: name ? `Delete “${name}”?` : 'Delete this item?',
+      message: 'It will be removed from the website when you save your changes.',
+      icon: 'trash',
+      confirmLabel: 'Delete',
+    });
+    if (!isConfirmed) return;
     onChange(value.filter((_, i) => i !== index));
   }
 
@@ -163,7 +178,7 @@ function ItemsField({ field, value, onChange }) {
       </div>
 
       <div
-        className={`grid gap-4 sm:grid-cols-2 ${hasImage ? '' : 'xl:grid-cols-3'}`}
+        className={`grid gap-4 sm:grid-cols-2 ${hasImage || field.wide ? '' : 'xl:grid-cols-3'}`}
       >
         {value.map((item, index) => (
           <div
@@ -171,9 +186,21 @@ function ItemsField({ field, value, onChange }) {
             className="relative flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 pt-11 shadow-sm"
           >
             <div className="absolute top-3 right-3 left-4 flex items-center gap-1.5">
-              <span className="mr-auto text-xs font-extrabold text-muted">
-                #{index + 1}
-              </span>
+              {/* Number par click karke item seedha kisi bhi jagah le ja sakte hain */}
+              <select
+                value={index}
+                onChange={(event) =>
+                  moveItem(index, Number(event.target.value) - index)
+                }
+                className="mr-auto cursor-pointer rounded-md border-0 bg-transparent p-0 font-sans text-xs font-extrabold text-muted hover:text-purple"
+                aria-label="Position"
+              >
+                {value.map((_, position) => (
+                  <option key={position} value={position}>
+                    #{position + 1}
+                  </option>
+                ))}
+              </select>
               <button
                 type="button"
                 disabled={index === 0}
@@ -240,7 +267,7 @@ export default function Field({ field, value, onChange, compact = false }) {
 
   if (field.type === 'list') {
     return (
-      <Label field={{ ...labelField, hint: 'Ek line mein ek item' }}>
+      <Label field={{ ...labelField, hint: 'One item per line' }}>
         <textarea
           rows={5}
           className="input resize-y leading-relaxed"
@@ -268,7 +295,7 @@ export default function Field({ field, value, onChange, compact = false }) {
     <Label field={labelField}>
       <input
         className="input"
-        placeholder={field.placeholder || `Enter ${field.label.toLowerCase()}`}
+        placeholder={field.placeholder || `Enter ${field.label.replace(/ \(.*\)$/, '').toLowerCase()}`}
         value={value || ''}
         onChange={(event) => onChange(event.target.value)}
       />

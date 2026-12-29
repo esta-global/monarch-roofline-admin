@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getHomePage } from './api';
-import { caseStudyPage, sections, servicePages } from './sections';
+import { caseStudyPage, sections, serviceAdminPage } from './sections';
+import { confirmDialog } from './components/ConfirmDialog';
 import Dashboard from './components/Dashboard';
 import Enquiries from './components/Enquiries';
 import Layout from './components/Layout';
@@ -11,31 +12,46 @@ import PageEditor from './components/PageEditor';
 const pages = {
   settings: {
     title: 'Settings',
-    subtitle: 'Contact details jo poori website par dikhte hain.',
+    subtitle: 'Contact details shown across the website.',
     sections: sections.filter((section) => section.group === 'General'),
   },
   home: {
     title: 'Home Page',
-    subtitle: 'Monarch Roofline homepage ke sections manage karein.',
+    subtitle: 'Manage the sections of the Monarch Roofline home page.',
     sections: sections.filter(
       (section) => section.group !== 'General' && !section.page,
     ),
   },
+  aboutPage: {
+    title: 'About Page',
+    subtitle: 'Manage the banner, content and Google text for the /about page.',
+    sections: sections.filter((section) => section.page === 'aboutPage'),
+  },
+  faqPage: {
+    title: 'FAQ Page',
+    subtitle: 'Manage the questions, banner and Google text for the /faq page.',
+    sections: sections.filter((section) => section.page === 'faqPage'),
+  },
+  contactPage: {
+    title: 'Contact Page',
+    subtitle: 'Manage the banner, cards, quote form, map and Google text for the /contact page.',
+    sections: sections.filter((section) => section.page === 'contactPage'),
+  },
+  serviceAreas: {
+    title: 'Service Areas Page',
+    subtitle: 'Manage the banner, areas and Google text for the /service-areas page.',
+    sections: sections.filter((section) => section.page === 'serviceAreas'),
+  },
   caseStudies: {
     title: 'All Case Studies',
-    subtitle: 'Case studies ki list: naya project jodein, hatayein ya order badlein.',
+    subtitle: 'Add, remove or reorder case studies.',
     sections: sections.filter((section) => section.page === 'caseStudies'),
   },
-  ...Object.fromEntries(
-    servicePages.map((page) => [
-      page.key,
-      {
-        title: page.title,
-        subtitle: `${page.path} service page ke sections manage karein.`,
-        sections: sections.filter((section) => section.page === page.key),
-      },
-    ]),
-  ),
+  serviceList: {
+    title: 'All Services',
+    subtitle: 'Add, remove or reorder services, and edit the text on the /services page.',
+    sections: sections.filter((section) => section.page === 'serviceList'),
+  },
 };
 
 // Har case study ka apna page "case-<id>". Projects admin se badalte hain, isliye content se bante hain
@@ -44,6 +60,15 @@ function caseStudyPages(content) {
     content.caseStudies.items
       .filter((project) => project._id)
       .map((project) => [`case-${project._id}`, caseStudyPage(project)]),
+  );
+}
+
+// Har service ka apna page "service-<id>", isi tarah content se
+function servicePages(content) {
+  return Object.fromEntries(
+    content.serviceList.items
+      .filter((service) => service._id)
+      .map((service) => [`service-${service._id}`, serviceAdminPage(service)]),
   );
 }
 
@@ -69,11 +94,16 @@ export default function App() {
     setScrollTo(null);
   }, [scrollTo, view]);
 
-  function navigate(nextView, sectionKey = null) {
+  async function navigate(nextView, sectionKey = null) {
     if (
       nextView !== view &&
       isDirty &&
-      !confirm('Changes save nahi hue. Phir bhi aage jana hai?')
+      !(await confirmDialog({
+        title: 'Leave without saving?',
+        message: 'Your unsaved changes on this page will be lost.',
+        confirmLabel: 'Leave page',
+        cancelLabel: 'Keep editing',
+      }))
     ) {
       return;
     }
@@ -101,12 +131,14 @@ export default function App() {
     );
   }
 
-  const page = pages[view] || caseStudyPages(content)[view];
+  const page = 
+    pages[view] || caseStudyPages(content)[view] || servicePages(content)[view];
 
   return (
     <Layout
       view={view}
       caseStudies={content.caseStudies.items}
+      services={content.serviceList.items}
       onNavigate={navigate}
       onLogout={logout}
     >
@@ -123,7 +155,7 @@ export default function App() {
           onBack={() => navigate('dashboard')}
         />
       ) : (
-        <Dashboard onViewAll={() => navigate('enquiries')} />
+        <Dashboard content={content} onNavigate={navigate} />
       )}
     </Layout>
   );

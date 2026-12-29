@@ -10,47 +10,34 @@
 //
 // Rang, icons aur design website (frontend) khud sambhalti hai. Yahan sirf text aur photos hain.
 // "group" dashboard par sections ko group karta hai, "cover" card ki photo hai (na ho to section ki pehli photo).
-// "page" wale sections Home Page par nahi, us service page par dikhte hain (neeche servicePages).
+// "page" wale sections Home Page par nahi, apne page par dikhte hain.
 
-const headingHint = 'Aakhri 2 shabd website par rangeen dikhenge';
-const paragraphHint = 'Naya paragraph shuru karne ke liye ek khali line chhodein';
+const headingHint = 'The last two words appear in colour on the website';
+const paragraphHint = 'Leave a blank line to start a new paragraph';
 
-// Website ke service pages. Naya page? Yahan ek line jodo, aur API mein uske 3 sections
-// (jaise rubberHero, rubberContent, rubberTestimonials) homePageModal.js aur homePageDefaults.js mein.
-export const servicePages = [
-  // label = sidebar ke "Services" menu mein naam
-  {
-    key: 'guttering',
-    label: 'Guttering',
-    title: 'Guttering Page',
-    path: '/guttering',
-  },
-  {
-    key: 'rubber',
-    label: 'Rapid Rubber Roofing',
-    title: 'Rubber Roofing Page',
-    path: '/rapid-rubber-roofing',
-  },
-];
+const starHint = 'Put *stars* around words to colour them: Built to *last.*';
 
-// Ek case study (project) ka admin page. Projects database se aate hain, isliye ye page code mein fixed nahi.
-// Teeno sections usi ek project ko badalte hain aur "caseStudies" mein save hote hain.
-export function caseStudyPage(project) {
-  const section = (key, icon, title, fields, description) => ({
-    key: `${key}-${project._id}`,
-    saveAs: 'caseStudies',
+// Ek item (case study ya service) ke page ka ek section. Item list "listKey" mein save hota hai,
+// aur sirf is section ke fields badalte hain, baaki item waisa hi rehta hai.
+function itemSection(
+  listKey,
+  itemId,
+  { key, icon, title, description, fields },
+) {
+  return {
+    key: `${key}-${itemId}`,
+    saveAs: listKey,
     icon,
     title,
     description,
     fields,
-    // Poori list mein se sirf is project ki values
+    // Poori list mein se sirf is item ki values
     select: (content) =>
-      content.caseStudies.items.find((item) => item._id === project._id),
-    // Sirf is section ke fields project mein badal kar poora "caseStudies" save
+      content[listKey].items.find((item) => item._id === itemId),
     merge: (content, values) => ({
-      ...content.caseStudies,
-      items: content.caseStudies.items.map((item) =>
-        item._id === project._id
+      ...content[listKey],
+      items: content[listKey].items.map((item) =>
+        item._id === itemId
           ? {
               ...item,
               ...Object.fromEntries(
@@ -60,7 +47,20 @@ export function caseStudyPage(project) {
           : item,
       ),
     }),
-  });
+  };
+}
+
+// Ek case study (project) ka admin page. Projects database se aate hain, isliye ye page code mein fixed nahi.
+// Teeno sections usi ek project ko badalte hain aur "caseStudies" mein save hote hain.
+export function caseStudyPage(project) {
+  const section = (key, icon, title, fields, description) =>
+    itemSection('caseStudies', project._id, {
+      key,
+      icon,
+      title,
+      description,
+      fields,
+    });
 
   return {
     title: project.title || 'New case study',
@@ -77,14 +77,14 @@ export function caseStudyPage(project) {
           { name: 'image', label: 'Card & banner photo', type: 'image' },
           { name: 'alt', label: 'Photo description', full: true },
         ],
-        'Home page ke Case Studies card mein, aur yahi photo page ke banner mein.',
+        'Shown on the Case Studies card on the home page. The same photo is used in the page banner.',
       ),
       section('content', 'pages', 'Page Content', [
         {
           name: 'slug',
           label: 'Page URL',
           placeholder: 'bolton-abbey',
-          hint: 'monarchroofline.co.uk/ ke baad wala hissa',
+          hint: 'The part after monarchroofline.co.uk/',
         },
         {
           name: 'heading',
@@ -93,7 +93,12 @@ export function caseStudyPage(project) {
         },
         { name: 'problem', label: 'The Problem', type: 'textarea' },
         { name: 'solution', label: 'The Monarch Solution', type: 'textarea' },
-        { name: 'story', label: 'Full story', type: 'textarea', hint: paragraphHint },
+        {
+          name: 'story',
+          label: 'Full story',
+          type: 'textarea',
+          hint: paragraphHint,
+        },
       ]),
       section('gallery', 'image', 'Construction Gallery', [
         {
@@ -110,82 +115,720 @@ export function caseStudyPage(project) {
   };
 }
 
-// Har service page ke 3 sections: banner, content sections aur reviews
-function servicePageSections(page) {
-  return [
-    {
-      key: `${page.key}Hero`,
-      page: page.key,
-      group: page.title,
-      icon: 'image',
-      title: 'Banner',
-      description: `${page.path} page ka sabse upar wala hissa.`,
-      fields: [
-        { name: 'title', label: 'Heading', hint: headingHint },
-        { name: 'subtitle', label: 'Sub heading (optional)' },
-        {
-          name: 'description',
-          label: 'Description',
-          type: 'textarea',
-          hint: paragraphHint,
-        },
-        { name: 'image', label: 'Background image', type: 'image' },
-      ],
-    },
-    {
-      key: `${page.key}Content`,
-      page: page.key,
-      group: page.title,
-      icon: 'pages',
-      title: 'Content Sections',
-      description:
-        'Har section mein "Get a Quote" button khud lagta hai. Photo na ho to sirf text dikhega.',
-      fields: [
-        {
-          name: 'items',
-          label: 'Sections',
-          type: 'items',
-          fields: [
-            { name: 'title', label: 'Heading' },
-            { name: 'subtitle', label: 'Sub heading (optional)' },
-            {
-              name: 'description',
-              label: 'Text',
-              type: 'textarea',
-              hint: paragraphHint,
-            },
-            { name: 'image', label: 'Photo (optional)', type: 'image' },
-            { name: 'alt', label: 'Photo description' },
-          ],
-        },
-      ],
-    },
-    {
-      key: `${page.key}Testimonials`,
-      page: page.key,
-      group: page.title,
-      icon: 'quote',
-      title: 'Customer Reviews',
-      description: 'Koi review na ho to ye section page par nahi dikhega.',
-      fields: [
-        { name: 'title', label: 'Heading', hint: headingHint, full: true },
-        {
-          name: 'items',
-          label: 'Reviews',
-          type: 'items',
-          fields: [
-            { name: 'quote', label: 'Review', type: 'textarea' },
-            {
-              name: 'name',
-              label: 'Name & town',
-              placeholder: 'Mr. Page, Bradford',
-            },
-          ],
-        },
-      ],
-    },
-  ];
+// Ek service ka admin page. Services database se aati hain ("All Services" mein add/delete hoti hain).
+// Jo hissa khaali ho wo website par nahi dikhta.
+export function serviceAdminPage(service) {
+  const section = (options) => itemSection('serviceList', service._id, options);
+
+  return {
+    title: service.name || 'New service',
+    subtitle: `monarchroofline.co.uk/${service.slug || '...'} service page. Any section left blank is hidden on the website.`,
+    sections: [
+      section({
+        key: 'basic',
+        icon: 'grid',
+        title: 'Name & Card',
+        description: 'This name appears in the menu, footer and service cards.',
+        fields: [
+          { name: 'name', label: 'Service name' },
+          {
+            name: 'slug',
+            label: 'Page URL',
+            hint: 'The part after monarchroofline.co.uk/',
+          },
+          { name: 'cardText', label: 'Short card text' },
+          {
+            name: 'footerName',
+            label: 'Footer name (optional)',
+            hint: 'Leave blank to use the service name',
+          },
+          { name: 'cardImage', label: 'Card photo', type: 'image' },
+          {
+            name: 'homeText',
+            label: 'Home page card text (optional)',
+            hint: 'Fill this in to add a card to the home page',
+            type: 'textarea',
+          },
+        ],
+      }),
+      section({
+        key: 'hero',
+        icon: 'image',
+        title: 'Banner',
+        description: 'The top section of the service page.',
+        fields: [
+          { name: 'heroTitle', label: 'Heading', hint: starHint, full: true },
+          { name: 'heroText', label: 'Description', type: 'textarea' },
+          { name: 'pills', label: 'Key points', type: 'list' },
+          { name: 'heroImage', label: 'Background image', type: 'image' },
+        ],
+      }),
+      section({
+        key: 'overview',
+        icon: 'pages',
+        title: 'Main Content',
+        description: 'Photo, text and tick list.',
+        fields: [
+          { name: 'overviewLabel', label: 'Small label' },
+          { name: 'overviewTitle', label: 'Heading', hint: starHint },
+          {
+            name: 'overviewText',
+            label: 'Text',
+            hint: paragraphHint,
+            type: 'textarea',
+          },
+          { name: 'listTitle', label: 'Tick list heading', full: true },
+          { name: 'list', label: 'Tick list', type: 'list' },
+          { name: 'overviewImage', label: 'Photo', type: 'image' },
+          {
+            name: 'badgeNumber',
+            label: 'Photo badge number (optional)',
+            placeholder: '15',
+          },
+          {
+            name: 'badgeText',
+            label: 'Photo badge text',
+            placeholder: 'year guarantee',
+          },
+          {
+            name: 'insetImage',
+            label: 'Small photo (optional)',
+            type: 'image',
+          },
+          { name: 'insetText', label: 'Small photo caption', full: true },
+        ],
+      }),
+      section({
+        key: 'sections',
+        icon: 'pages',
+        title: 'Extra Sections (optional)',
+        description:
+          'More sections below the main content, each with text, a photo and a tick list.',
+        fields: [
+          {
+            name: 'sections',
+            label: 'Sections',
+            type: 'items',
+            fields: [
+              { name: 'subtitle', label: 'Small label' },
+              { name: 'title', label: 'Heading', hint: starHint },
+              {
+                name: 'description',
+                label: 'Text',
+                hint: paragraphHint,
+                type: 'textarea',
+              },
+              { name: 'features', label: 'Tick list (optional)', type: 'list' },
+              { name: 'image', label: 'Photo (optional)', type: 'image' },
+              { name: 'alt', label: 'Photo description' },
+            ],
+          },
+        ],
+      }),
+      section({
+        key: 'cards',
+        icon: 'grid',
+        title: 'Info Cards (optional)',
+        description: 'Short text cards, such as "Why maintain".',
+        fields: [
+          { name: 'cardsLabel', label: 'Small label' },
+          { name: 'cardsTitle', label: 'Heading', hint: starHint },
+          { name: 'cardsText', label: 'Description', type: 'textarea' },
+          {
+            name: 'cards',
+            label: 'Cards',
+            type: 'items',
+            fields: [
+              { name: 'title', label: 'Title' },
+              { name: 'text', label: 'Text', type: 'textarea' },
+            ],
+          },
+        ],
+      }),
+      section({
+        key: 'steps',
+        icon: 'arrow',
+        title: 'Steps (optional)',
+        description:
+          'Section with a blue background: figures, steps and photos.',
+        fields: [
+          { name: 'stepsLabel', label: 'Small label' },
+          { name: 'stepsTitle', label: 'Heading', hint: starHint },
+          {
+            name: 'stats',
+            label: 'Figures',
+            type: 'items',
+            fields: [
+              { name: 'number', label: 'Number', placeholder: '~20' },
+              { name: 'unit', label: 'Unit (optional)', placeholder: 'min' },
+              { name: 'text', label: 'Text' },
+            ],
+          },
+          {
+            name: 'steps',
+            label: 'Steps',
+            type: 'items',
+            fields: [
+              { name: 'title', label: 'Title' },
+              { name: 'text', label: 'Text', type: 'textarea' },
+            ],
+          },
+          {
+            name: 'stepPhotos',
+            label: 'Photos',
+            type: 'items',
+            fields: [
+              { name: 'image', label: 'Photo', type: 'image' },
+              { name: 'caption', label: 'Caption' },
+              { name: 'alt', label: 'Photo description' },
+            ],
+          },
+        ],
+      }),
+      section({
+        key: 'colours',
+        icon: 'image',
+        title: 'Colours & Profiles (optional)',
+        description: 'Colours and shapes, as on the Guttering page.',
+        fields: [
+          { name: 'coloursLabel', label: 'Small label' },
+          { name: 'coloursTitle', label: 'Heading', hint: starHint },
+          { name: 'coloursText', label: 'Description', type: 'textarea' },
+          {
+            name: 'colours',
+            label: 'Colours',
+            type: 'items',
+            fields: [
+              { name: 'name', label: 'Name', placeholder: 'Black' },
+              {
+                name: 'colour',
+                label: 'Colour code',
+                placeholder: '#1d1d1f',
+                hint: 'Leave blank for a rainbow swatch',
+              },
+            ],
+          },
+          {
+            name: 'profiles',
+            label: 'Profiles',
+            type: 'items',
+            fields: [
+              { name: 'title', label: 'Title' },
+              { name: 'text', label: 'Text', type: 'textarea' },
+              { name: 'image', label: 'Photo', type: 'image' },
+            ],
+          },
+        ],
+      }),
+      section({
+        key: 'compare',
+        icon: 'heading',
+        title: 'Comparison Table (optional)',
+        description:
+          'Compare two options, such as "GRP or rubber?". To add a link: [text](/page)',
+        fields: [
+          { name: 'compareLabel', label: 'Small label' },
+          { name: 'compareTitle', label: 'Heading', hint: starHint },
+          { name: 'compareText', label: 'Description', type: 'textarea' },
+          { name: 'compareLeft', label: 'First column heading' },
+          { name: 'compareRight', label: 'Second column heading' },
+          {
+            name: 'compareRows',
+            label: 'Rows',
+            type: 'items',
+            fields: [
+              { name: 'label', label: 'Row heading', placeholder: 'Material' },
+              { name: 'left', label: 'First column' },
+              { name: 'right', label: 'Second column' },
+            ],
+          },
+        ],
+      }),
+      section({
+        key: 'note',
+        icon: 'alert',
+        title: 'Note (optional)',
+        description: 'A short highlighted note.',
+        fields: [
+          { name: 'noteTitle', label: 'Bold text', full: true },
+          {
+            name: 'noteText',
+            label: 'Text',
+            hint: 'To add a link: [text](/page)',
+            type: 'textarea',
+          },
+        ],
+      }),
+      section({
+        key: 'reviews',
+        icon: 'quote',
+        title: 'Customer Reviews (optional)',
+        description: 'This section is hidden if there are no reviews.',
+        fields: [
+          {
+            name: 'reviewsTitle',
+            label: 'Heading',
+            hint: starHint,
+            full: true,
+          },
+          {
+            name: 'reviews',
+            label: 'Reviews',
+            type: 'items',
+            fields: [
+              { name: 'quote', label: 'Review', type: 'textarea' },
+              {
+                name: 'name',
+                label: 'Name & town',
+                placeholder: 'Mr. Page, Bradford',
+              },
+            ],
+          },
+        ],
+      }),
+      section({
+        key: 'seo',
+        icon: 'external',
+        title: 'Google (SEO)',
+        description:
+          'If left blank, the service name and banner text are used.',
+        fields: [
+          { name: 'seoTitle', label: 'Page title', full: true },
+          {
+            name: 'seoDescription',
+            label: 'Page description',
+            hint: 'Around 150–160 characters',
+            type: 'textarea',
+          },
+        ],
+      }),
+    ],
+  };
 }
+
+// Services list + /services page
+const servicesPageSections = [
+  {
+    key: 'serviceList',
+    page: 'serviceList',
+    group: 'Services',
+    icon: 'grid',
+    title: 'Services',
+    description:
+      'Add, delete and reorder services here. The menu and the /services page follow this order. After saving a new service, click its name in the sidebar to fill in its page.',
+    fields: [
+      {
+        name: 'items',
+        label: 'Services',
+        type: 'items',
+        fields: [
+          {
+            name: 'name',
+            label: 'Service name',
+            placeholder: 'Chimney repairs',
+          },
+          {
+            name: 'slug',
+            label: 'Page URL',
+            placeholder: 'chimney-repairs',
+            hint: 'Leave blank to create it from the name',
+          },
+          { name: 'cardText', label: 'Short card text' },
+          { name: 'cardImage', label: 'Card photo', type: 'image' },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'servicesPageHero',
+    page: 'serviceList',
+    group: 'Services',
+    icon: 'image',
+    title: 'Services Page: Banner',
+    description: 'The top section of the /services page.',
+    fields: [
+      {
+        name: 'title',
+        label: 'Heading',
+        hint: 'Line breaks also appear on the website',
+        type: 'textarea',
+      },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'pills', label: 'Key points', type: 'list' },
+      { name: 'image', label: 'Background image (optional)', type: 'image' },
+    ],
+  },
+  {
+    key: 'servicesPageIntro',
+    page: 'serviceList',
+    group: 'Services',
+    icon: 'heading',
+    title: 'Services Page: Intro',
+    description:
+      'Text above the cards. If the number of services changes, update the heading too.',
+    fields: [
+      { name: 'label', label: 'Small label' },
+      { name: 'title', label: 'Heading', hint: starHint },
+      { name: 'description', label: 'Description', type: 'textarea' },
+    ],
+  },
+  {
+    key: 'servicesPageSeo',
+    page: 'serviceList',
+    group: 'Services',
+    icon: 'external',
+    title: 'Services Page: Google (SEO)',
+    description: 'Text shown in Google search results and the browser tab.',
+    fields: [
+      { name: 'title', label: 'Page title', full: true },
+      {
+        name: 'description',
+        label: 'Page description',
+        hint: 'Around 150–160 characters',
+        type: 'textarea',
+      },
+    ],
+  },
+];
+
+// Service Areas page (/service-areas)
+const serviceAreasSections = [
+  {
+    key: 'areasHero',
+    page: 'serviceAreas',
+    group: 'Service Areas Page',
+    icon: 'image',
+    title: 'Banner',
+    description: 'The top section of the /service-areas page.',
+    fields: [
+      { name: 'title', label: 'Heading', hint: headingHint, full: true },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'image', label: 'Background image', type: 'image' },
+    ],
+  },
+  {
+    key: 'areasContent',
+    page: 'serviceAreas',
+    group: 'Service Areas Page',
+    icon: 'pin',
+    title: 'Areas',
+    description:
+      'Add, delete and reorder areas. The area lists in the footer, FAQs and contact page also come from here.',
+    fields: [
+      { name: 'label', label: 'Small label', placeholder: 'Where we work' },
+      {
+        name: 'title',
+        label: 'Heading',
+        hint: 'Update this if the number of areas changes',
+      },
+      {
+        name: 'items',
+        label: 'Areas',
+        type: 'items',
+        fields: [
+          { name: 'name', label: 'Area name', placeholder: 'Leeds' },
+          { name: 'image', label: 'Photo', type: 'image' },
+          { name: 'alt', label: 'Photo description' },
+          {
+            name: 'link',
+            label: 'Card link',
+            placeholder: '/contact',
+            hint: 'Leave blank for /contact',
+          },
+          {
+            name: 'credit',
+            label: 'Photo credit (optional)',
+            placeholder: 'Tim Green (CC BY 2.0)',
+            hint: 'Clear this if you use your own photo',
+          },
+          { name: 'creditLink', label: 'Photo credit link (optional)' },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'areasSeo',
+    page: 'serviceAreas',
+    group: 'Service Areas Page',
+    icon: 'external',
+    title: 'Google (SEO)',
+    description: 'Text shown in Google search results and the browser tab.',
+    fields: [
+      { name: 'title', label: 'Page title', full: true },
+      {
+        name: 'description',
+        label: 'Page description',
+        type: 'textarea',
+        hint: 'Around 150–160 characters',
+      },
+    ],
+  },
+];
+
+// About page (/about). Home page ka "About Us" section alag hai (neeche "about")
+const aboutPageSections = [
+  {
+    key: 'aboutPageHero',
+    page: 'aboutPage',
+    group: 'About Page',
+    icon: 'image',
+    title: 'Banner',
+    description: 'The top section of the /about page.',
+    fields: [
+      { name: 'badge', label: 'Small label' },
+      { name: 'title', label: 'Heading', hint: headingHint },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'image', label: 'Background image', type: 'image' },
+    ],
+  },
+  {
+    key: 'aboutPageContent',
+    page: 'aboutPage',
+    group: 'About Page',
+    icon: 'pages',
+    title: 'Content Sections',
+    description:
+      'Add, delete and reorder sections. Photos alternate between left and right automatically.',
+    fields: [
+      {
+        name: 'items',
+        label: 'Sections',
+        type: 'items',
+        fields: [
+          { name: 'label', label: 'Small label', placeholder: 'Our story' },
+          { name: 'title', label: 'Heading', hint: headingHint },
+          {
+            name: 'description',
+            label: 'Text',
+            type: 'textarea',
+            hint: paragraphHint,
+          },
+          { name: 'features', label: 'Tick list (optional)', type: 'list' },
+          { name: 'image', label: 'Photo (optional)', type: 'image' },
+          {
+            name: 'badgeNumber',
+            label: 'Photo badge number (optional)',
+            placeholder: '1979',
+          },
+          {
+            name: 'badgeText',
+            label: 'Photo badge text',
+            placeholder: 'roofing since',
+          },
+          {
+            name: 'buttonText',
+            label: 'Button text',
+            hint: 'Leave blank to hide the button',
+          },
+          {
+            name: 'buttonLink',
+            label: 'Button link',
+            placeholder: '/guttering',
+            hint: 'Leave blank for /contact',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'aboutPageSeo',
+    page: 'aboutPage',
+    group: 'About Page',
+    icon: 'external',
+    title: 'Google (SEO)',
+    description: 'Text shown in Google search results and the browser tab.',
+    fields: [
+      { name: 'title', label: 'Page title', full: true },
+      {
+        name: 'description',
+        label: 'Page description',
+        type: 'textarea',
+        hint: 'Around 150–160 characters',
+      },
+    ],
+  },
+];
+
+// FAQ page (/faq). Home page ke 5 FAQ design ka hissa hain, wo yahan se nahi badalte
+const faqPageSections = [
+  {
+    key: 'faqPageHero',
+    page: 'faqPage',
+    group: 'FAQ Page',
+    icon: 'image',
+    title: 'Banner',
+    description: 'The top section of the /faq page.',
+    fields: [
+      { name: 'badge', label: 'Small label' },
+      { name: 'title', label: 'Heading' },
+      {
+        name: 'description',
+        label: 'Description',
+        type: 'textarea',
+        hint: '{phone} inserts the phone number from Settings',
+      },
+      { name: 'image', label: 'Background image', type: 'image' },
+    ],
+  },
+  {
+    key: 'faqPageContent',
+    page: 'faqPage',
+    group: 'FAQ Page',
+    icon: 'quote',
+    title: 'Questions',
+    description:
+      'In answers, {phone} inserts the phone number and {areas} inserts the list of service areas. To add a link: [contact page](/contact). To move a question, click its number.',
+    fields: [
+      { name: 'title', label: 'Heading', full: true },
+      {
+        name: 'items',
+        label: 'Questions',
+        type: 'items',
+        wide: true, // lambe sawaal: 3 ki jagah 2 column
+        fields: [
+          { name: 'question', label: 'Question' },
+          { name: 'answer', label: 'Answer', type: 'textarea' },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'faqPageCta',
+    page: 'faqPage',
+    group: 'FAQ Page',
+    icon: 'mail',
+    title: 'Contact Box',
+    description: 'The box below the questions.',
+    fields: [
+      { name: 'title', label: 'Heading', full: true },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      {
+        name: 'buttonText',
+        label: 'Button text',
+        hint: 'Leave blank to hide the button',
+      },
+      {
+        name: 'buttonLink',
+        label: 'Button link',
+        placeholder: '/contact',
+        hint: 'Leave blank for /contact',
+      },
+    ],
+  },
+  {
+    key: 'faqPageSeo',
+    page: 'faqPage',
+    group: 'FAQ Page',
+    icon: 'external',
+    title: 'Google (SEO)',
+    description: 'Text shown in Google search results and the browser tab.',
+    fields: [
+      { name: 'title', label: 'Page title', full: true },
+      {
+        name: 'description',
+        label: 'Page description',
+        type: 'textarea',
+        hint: 'Around 150–160 characters',
+      },
+    ],
+  },
+];
+
+// Contact page (/contact). Phone, email, WhatsApp aur address Settings se aate hain
+const contactPageSections = [
+  {
+    key: 'contactPageHero',
+    page: 'contactPage',
+    group: 'Contact Page',
+    icon: 'image',
+    title: 'Banner',
+    description: 'The top section of the /contact page.',
+    fields: [
+      { name: 'badge', label: 'Small label' },
+      { name: 'title', label: 'Heading', hint: headingHint },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'image', label: 'Background image', type: 'image' },
+    ],
+  },
+  {
+    key: 'contactPageDetails',
+    page: 'contactPage',
+    group: 'Contact Page',
+    icon: 'phone',
+    title: 'Contact Cards',
+    description:
+      'Text for the contact cards. Change the phone number, WhatsApp number and email address in Settings. If one is blank there, its card is hidden.',
+    fields: [
+      { name: 'label', label: 'Small label' },
+      { name: 'title', label: 'Heading', hint: headingHint },
+      { name: 'phoneLabel', label: 'Phone card: label' },
+      { name: 'phoneNote', label: 'Phone card: small text' },
+      { name: 'whatsappLabel', label: 'WhatsApp card: label' },
+      { name: 'whatsappTitle', label: 'WhatsApp card: title' },
+      { name: 'whatsappNote', label: 'WhatsApp card: small text', full: true },
+      { name: 'emailLabel', label: 'Email card: label' },
+      { name: 'emailNote', label: 'Email card: small text' },
+      { name: 'companyName', label: 'Company name (bold)' },
+      { name: 'companyText', label: 'Text after the company name' },
+    ],
+  },
+  {
+    key: 'contactPageForm',
+    page: 'contactPage',
+    group: 'Contact Page',
+    icon: 'mail',
+    title: 'Quote Form',
+    description:
+      'Form text and the Service dropdown. The option a customer chooses is shown in Enquiries.',
+    fields: [
+      { name: 'title', label: 'Form heading' },
+      { name: 'buttonText', label: 'Button text' },
+      { name: 'services', label: 'Service dropdown options', type: 'list' },
+      { name: 'note', label: 'Text below the button', full: true },
+      { name: 'successTitle', label: 'After sending: heading' },
+      { name: 'successText', label: 'After sending: message' },
+    ],
+  },
+  {
+    key: 'contactPageMap',
+    page: 'contactPage',
+    group: 'Contact Page',
+    icon: 'pin',
+    title: 'Map',
+    description:
+      'The list of towns below the map comes from the Service Areas page.',
+    fields: [
+      { name: 'label', label: 'Small label' },
+      { name: 'title', label: 'Heading', hint: headingHint },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      {
+        name: 'mapAddress',
+        label: 'Map address',
+        hint: 'Leave blank to use the address from Settings',
+        full: true,
+      },
+      { name: 'cardLabel', label: 'Map card: small label' },
+      { name: 'linkText', label: 'Map card: link text' },
+    ],
+  },
+  {
+    key: 'contactPageSeo',
+    page: 'contactPage',
+    group: 'Contact Page',
+    icon: 'external',
+    title: 'Google (SEO)',
+    description: 'Text shown in Google search results and the browser tab.',
+    fields: [
+      { name: 'title', label: 'Page title', full: true },
+      {
+        name: 'description',
+        label: 'Page description',
+        type: 'textarea',
+        hint: 'Around 150–160 characters. {phone} inserts the phone number',
+      },
+    ],
+  },
+];
 
 export const sections = [
   {
@@ -193,10 +836,21 @@ export const sections = [
     group: 'General',
     icon: 'phone',
     title: 'Contact Details',
-    description: 'Header, footer aur poori website par dikhte hain.',
+    description: 'Shown in the header, footer and across the website.',
     fields: [
       { name: 'phone', label: 'Phone number', placeholder: '0113 531 7516' },
       { name: 'address', label: 'Address' },
+      {
+        name: 'email',
+        label: 'Email',
+        placeholder: 'info@monarchroofline.co.uk',
+      },
+      {
+        name: 'whatsapp',
+        label: 'WhatsApp number',
+        placeholder: '07123 456789',
+        hint: 'Leave blank to hide the WhatsApp button',
+      },
       { name: 'website', label: 'Main website URL', full: true },
     ],
   },
@@ -205,7 +859,7 @@ export const sections = [
     group: 'Top of page',
     icon: 'home',
     title: 'Hero Banner',
-    description: 'Website kholte hi sabse upar dikhne wala hissa.',
+    description: 'The first section visitors see on the website.',
     fields: [
       { name: 'badge', label: 'Badge', placeholder: 'Since 1979' },
       { name: 'tagline', label: 'Tagline' },
@@ -243,7 +897,7 @@ export const sections = [
     group: 'Top of page',
     icon: 'quote',
     title: 'Director Quote',
-    description: 'Home aur saare service pages par dikhta hai.',
+    description: 'Shown on the home page.',
     fields: [
       { name: 'quote', label: 'Quote', type: 'textarea', hint: headingHint },
       { name: 'name', label: 'Name' },
@@ -256,7 +910,7 @@ export const sections = [
     group: 'Top of page',
     icon: 'image',
     title: 'Recent Work Photos',
-    description: 'Pehli photo badi dikhti hai, baaki chhoti.',
+    description: 'The first photo is shown larger than the rest.',
     fields: [
       {
         name: 'photos',
@@ -267,7 +921,7 @@ export const sections = [
           {
             name: 'alt',
             label: 'Photo description',
-            hint: 'Google aur screen reader ke liye',
+            hint: 'For Google and screen readers',
             full: true,
           },
         ],
@@ -340,7 +994,7 @@ export const sections = [
     icon: 'folder',
     title: 'Case Studies',
     description:
-      'Yahan projects add, delete aur upar-neeche karein (yahi "Previous / Next" ka order hai). Har project ki poori detail sidebar mein uske naam par click karke.',
+      'Add, delete and reorder projects here. The "Previous / Next" links follow this order. To edit a project in full, click its name in the sidebar.',
     fields: [
       { name: 'title', label: 'Heading', hint: headingHint, full: true },
       { name: 'description', label: 'Description', type: 'textarea' },
@@ -355,7 +1009,7 @@ export const sections = [
             name: 'slug',
             label: 'Page URL',
             placeholder: 'bolton-abbey',
-            hint: 'monarchroofline.co.uk/ ke baad',
+            hint: 'The part after monarchroofline.co.uk/',
           },
         ],
       },
@@ -367,7 +1021,8 @@ export const sections = [
     icon: 'pin',
     cover: '/assets/west-yorkshire-map.webp',
     title: 'Service Areas',
-    description: 'Map aur areas ke naam design ka hissa hain, sirf text yahan se badlega.',
+    description:
+      'Heading and text for the home page. To edit the areas themselves, go to Pages > Service Areas.',
     fields: [
       { name: 'title', label: 'Heading', hint: headingHint, full: true },
       { name: 'description', label: 'Description', type: 'textarea' },
@@ -378,11 +1033,39 @@ export const sections = [
     group: 'Bottom of page',
     icon: 'mail',
     title: 'Contact Banner',
-    description: 'Home aur saare service pages par dikhta hai.',
+    description: 'Shown on the home page.',
     fields: [
       { name: 'title', label: 'Heading', hint: headingHint, full: true },
       { name: 'description', label: 'Description', type: 'textarea' },
     ],
   },
-  ...servicePages.flatMap(servicePageSections),
+  {
+    key: 'gutteringTestimonials',
+    group: 'Bottom of page',
+    icon: 'quote',
+    title: 'Customer Reviews',
+    description:
+      'Reviews shown on the home page. Reviews for a service are edited on that service.',
+    fields: [
+      { name: 'title', label: 'Heading', hint: headingHint, full: true },
+      {
+        name: 'items',
+        label: 'Reviews',
+        type: 'items',
+        fields: [
+          { name: 'quote', label: 'Review', type: 'textarea' },
+          {
+            name: 'name',
+            label: 'Name & town',
+            placeholder: 'Mr. Page, Bradford',
+          },
+        ],
+      },
+    ],
+  },
+  ...servicesPageSections,
+  ...serviceAreasSections,
+  ...aboutPageSections,
+  ...faqPageSections,
+  ...contactPageSections,
 ];

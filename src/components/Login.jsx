@@ -5,6 +5,7 @@ import Icon from './Icon';
 export default function Login({ onLogin }) {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -51,10 +52,26 @@ export default function Login({ onLogin }) {
           Email
           <input name="email" type="email" className="input" required />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold">
-          Password
-          <input name="password" type="password" className="input" required />
-        </label>
+        <div className="flex flex-col gap-1.5 text-sm font-semibold">
+          <label htmlFor="password">Password</label>
+          <div className="relative">
+            <input
+              id="password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              className="input pr-12 [&::-ms-reveal]:hidden"
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center rounded-xl text-muted hover:text-purple"
+            >
+              <Icon name={showPassword ? 'eyeOff' : 'eye'} />
+            </button>
+          </div>
+        </div>
 
         {error && (
           <p className="m-0 flex items-center gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">

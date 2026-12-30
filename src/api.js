@@ -1,6 +1,6 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9000';
 export const SITE_URL =
-  import.meta.env.VITE_SITE_URL || 'http://127.0.0.1:5173';
+  import.meta.env.VITE_SITE_URL || 'http://localhost:3000';
 
 // Har request ke saath login token bhejta hai
 async function request(path, options = {}) {

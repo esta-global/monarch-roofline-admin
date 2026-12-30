@@ -26,7 +26,9 @@ function Label({ field, children }) {
   );
 }
 
+// field.builtIn: kuch upload na ho to website ki apni wali file ka preview (ye value mein save nahi hota)
 function ImageField({ field, value, onChange, compact }) {
+  const preview = value ? imageSrc(value) : field.builtIn;
   const [isUploading, setIsUploading] = useState(false);
   const inputRef = useRef(null);
 
@@ -54,25 +56,39 @@ function ImageField({ field, value, onChange, compact }) {
         isFullWidth(field) ? 'sm:col-span-2' : ''
       }`}
     >
-      {field.label}
+      <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+        {field.label}
+        {field.hint && (
+          <span className="text-xs font-medium text-muted">{field.hint}</span>
+        )}
+      </span>
       <button
         type="button"
         onClick={() => inputRef.current.click()}
         disabled={isUploading}
         className={`group relative block w-full cursor-pointer overflow-hidden rounded-xl border border-dashed border-line bg-page p-0 ${
-          compact ? 'aspect-video' : 'aspect-16/6 sm:w-1/2'
+          compact
+            ? 'aspect-video'
+            : field.builtIn
+              ? 'aspect-[40/27] sm:w-1/2'
+              : 'aspect-16/6 sm:w-1/2'
         }`}
       >
-        {value && (
+        {preview && (
           <img
-            src={imageSrc(value)}
+            src={preview}
             alt=""
-            className="size-full object-cover"
+            className={`size-full ${field.builtIn ? 'object-contain' : 'object-cover'}`}
           />
+        )}
+        {preview && !value && (
+          <span className="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1 font-sans text-[11px] font-bold text-purple shadow">
+            Built-in animation
+          </span>
         )}
         <span
           className={`absolute inset-0 flex flex-col items-center justify-center gap-2 font-sans text-xs font-bold transition ${
-            value
+            preview
               ? 'bg-purple-dark/60 text-white opacity-0 group-hover:opacity-100'
               : 'text-muted'
           } ${isUploading ? 'opacity-100' : ''}`}
@@ -97,7 +113,7 @@ function ImageField({ field, value, onChange, compact }) {
           disabled={isUploading}
           className="chip border-purple/40 text-purple"
         >
-          {value ? 'Change image' : 'Upload image'}
+          {preview ? 'Change image' : 'Upload image'}
         </button>
         {value && (
           <button
@@ -105,7 +121,7 @@ function ImageField({ field, value, onChange, compact }) {
             onClick={() => onChange('')}
             className="chip border-red-200 text-red-600"
           >
-            Clear image
+            {field.builtIn ? 'Use built-in animation' : 'Clear image'}
           </button>
         )}
       </span>

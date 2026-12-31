@@ -18,7 +18,7 @@ const paragraphHint = 'Leave a blank line to start a new paragraph';
 const starHint = 'Put *stars* around words to colour them: Built to *last.*';
 
 // Button ke 2 fields: text aur link
-const linkHint = '#contact = quote form, or a page like /guttering';
+const linkHint = '#contact = quote popup, or a page like /guttering';
 const buttonFields = [
   { name: 'buttonText', label: 'Button text' },
   {
@@ -83,7 +83,7 @@ export function caseStudyPage(project) {
         'image',
         'Card',
         [
-          { name: 'title', label: 'Card title' },
+          { name: 'title', label: 'Short title (menu and home page)' },
           {
             name: 'homeLabel',
             label: 'Small label on the home page',
@@ -108,8 +108,8 @@ export function caseStudyPage(project) {
         },
         {
           name: 'heading',
-          label: 'Page heading',
-          placeholder: 'Duke of Devonshire Estate at Bolton Abbey',
+          label: 'Page & card heading',
+          placeholder: 'Duke of Devonshire Estate, Bolton Abbey',
         },
         { name: 'problem', label: 'The Problem', type: 'textarea' },
         { name: 'solution', label: 'The Monarch Solution', type: 'textarea' },
@@ -511,6 +511,105 @@ const servicesPageSections = [
   },
 ];
 
+// Case Studies listing page (/case-studies). Sections usi order mein hain jis mein page par dikhte hain
+const countHint = '{count} shows the number of case studies';
+const casesPageSections = [
+  {
+    key: 'casesPageHero',
+    page: 'caseStudies',
+    group: 'Case Studies',
+    icon: 'image',
+    title: 'Case Studies Page: Banner',
+    description: 'The top section of the /case-studies page.',
+    fields: [
+      { name: 'badge', label: 'Small label', full: true },
+      { name: 'title', label: 'Heading', hint: starHint, full: true },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'buttonText', label: 'Button text' },
+      {
+        name: 'buttonLink',
+        label: 'Button link',
+        placeholder: '/contact',
+        hint: '/contact = quote popup, or a page like /guttering',
+      },
+      { name: 'image', label: 'Background image', type: 'image' },
+    ],
+  },
+  {
+    key: 'casesPageIntro',
+    page: 'caseStudies',
+    group: 'Case Studies',
+    icon: 'heading',
+    title: 'Case Studies Page: Text Above Cards',
+    description: `Text between the banner and the cards. ${starHint}`,
+    fields: [
+      { name: 'label', label: 'Small label' },
+      { name: 'cardButtonText', label: 'Link text on every card' },
+      { name: 'title', label: 'Heading', hint: countHint, full: true },
+      { name: 'description', label: 'Description', type: 'textarea' },
+    ],
+  },
+  {
+    key: 'caseStudies',
+    page: 'caseStudies',
+    group: 'Case Studies',
+    icon: 'folder',
+    title: 'Case Studies',
+    description:
+      'Add, delete and reorder the cards here. The menu, the home page list and the "Previous / Next" links follow this order. After saving a new case study, click its name in the sidebar to add its story and gallery.',
+    fields: [
+      {
+        name: 'items',
+        label: 'Projects',
+        type: 'items',
+        fields: [
+          {
+            name: 'title',
+            label: 'Short title (menu and home page)',
+            placeholder: 'Halifax House',
+          },
+          {
+            name: 'heading',
+            label: 'Card heading',
+            placeholder: 'Halifax House Re-Roof',
+            hint: 'Also the heading of its own page',
+          },
+          {
+            name: 'category',
+            label: 'Small label on the card',
+            placeholder: 'Re-roof · Halifax',
+          },
+          { name: 'image', label: 'Card photo', type: 'image' },
+          { name: 'alt', label: 'Photo description' },
+          {
+            name: 'slug',
+            label: 'Page URL',
+            placeholder: 'bolton-abbey',
+            hint: 'Leave blank to create it from the title',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'casesPageSeo',
+    page: 'caseStudies',
+    group: 'Case Studies',
+    icon: 'external',
+    title: 'Case Studies Page: Google (SEO)',
+    description: 'Text shown in Google search results and the browser tab.',
+    fields: [
+      { name: 'title', label: 'Page title', full: true },
+      {
+        name: 'description',
+        label: 'Page description',
+        hint: 'Around 150–160 characters',
+        type: 'textarea',
+      },
+    ],
+  },
+];
+
 // Service Areas page (/service-areas)
 const serviceAreasSections = [
   {
@@ -644,7 +743,7 @@ const aboutPageSections = [
             name: 'buttonLink',
             label: 'Button link',
             placeholder: '/guttering',
-            hint: 'Leave blank for /contact',
+            hint: 'Leave blank or /contact = quote popup',
           },
         ],
       },
@@ -731,7 +830,7 @@ const faqPageSections = [
         name: 'buttonLink',
         label: 'Button link',
         placeholder: '/contact',
-        hint: 'Leave blank for /contact',
+        hint: 'Leave blank or /contact = quote popup',
       },
     ],
   },
@@ -799,7 +898,7 @@ const contactPageSections = [
     icon: 'mail',
     title: 'Quote Form',
     description:
-      'Form text and the Service dropdown. The option a customer chooses is shown in Enquiries.',
+      'Form text and the Service dropdown, used on the contact page and in the quote popup. The option a customer chooses is shown in Enquiries.',
     fields: [
       { name: 'title', label: 'Form heading' },
       { name: 'buttonText', label: 'Button text' },
@@ -890,7 +989,7 @@ export const sections = [
         name: 'quoteLink',
         label: 'Quote buttons link (optional)',
         placeholder: '/contact',
-        hint: 'Leave blank to open the quote form',
+        hint: 'Leave blank to open the quote popup',
         full: true,
       },
     ],
@@ -1199,33 +1298,7 @@ export const sections = [
       },
     ],
   },
-  {
-    key: 'caseStudies',
-    page: 'caseStudies',
-    group: 'Case Studies',
-    icon: 'folder',
-    title: 'Case Studies',
-    description:
-      'Add, delete and reorder projects here. The "Previous / Next" links follow this order. To edit a project in full, click its name in the sidebar.',
-    fields: [
-      { name: 'description', label: 'Description', type: 'textarea' },
-      {
-        name: 'items',
-        label: 'Projects',
-        type: 'items',
-        fields: [
-          { name: 'title', label: 'Title' },
-          { name: 'category', label: 'Category', placeholder: 'House re-roof' },
-          {
-            name: 'slug',
-            label: 'Page URL',
-            placeholder: 'bolton-abbey',
-            hint: 'The part after monarchroofline.co.uk/',
-          },
-        ],
-      },
-    ],
-  },
+  ...casesPageSections,
   ...servicesPageSections,
   ...serviceAreasSections,
   ...aboutPageSections,

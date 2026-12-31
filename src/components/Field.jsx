@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { imageSrc, uploadImage } from '../api';
 import { confirmDialog } from './ConfirmDialog';
 import Icon from './Icon';
@@ -132,6 +132,19 @@ function ImageField({ field, value, onChange, compact }) {
 // Cards ki grid: add, delete aur aage/peeche kar sakte hain
 function ItemsField({ field, value, onChange }) {
   const hasImage = field.fields.some((subField) => subField.type === 'image');
+  const gridRef = useRef(null);
+  const [justAdded, setJustAdded] = useState(false);
+
+  // Naya item list ke aakhir mein aata hai: wahin le jao aur pehle field mein cursor rakho
+  useEffect(() => {
+    if (!justAdded) return;
+    setJustAdded(false);
+    const card = gridRef.current.lastElementChild;
+    card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card
+      ?.querySelector('input:not([type="file"]), textarea')
+      ?.focus({ preventScroll: true });
+  }, [justAdded]);
 
   function updateItem(index, name, newValue) {
     const items = [...value];
@@ -170,6 +183,7 @@ function ItemsField({ field, value, onChange }) {
           : ''),
     );
     onChange([...value, emptyItem]);
+    setJustAdded(true);
   }
 
   return (
@@ -194,6 +208,7 @@ function ItemsField({ field, value, onChange }) {
       </div>
 
       <div
+        ref={gridRef}
         className={`grid gap-4 sm:grid-cols-2 ${hasImage || field.wide ? '' : 'xl:grid-cols-3'}`}
       >
         {value.map((item, index) => (
@@ -258,6 +273,18 @@ function ItemsField({ field, value, onChange }) {
           </div>
         ))}
       </div>
+
+      {/* List ke neeche bhi, taake ek ke baad ek add karne ke liye upar na jana pade */}
+      {value.length > 0 && (
+        <button
+          type="button"
+          onClick={addItem}
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-purple/40 bg-page px-4 py-3.5 font-sans text-[13px] font-bold text-purple transition hover:border-purple hover:bg-purple/5"
+        >
+          <Icon name="plus" size={15} />
+          Add Item
+        </button>
+      )}
     </div>
   );
 }

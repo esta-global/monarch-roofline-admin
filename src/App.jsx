@@ -44,7 +44,7 @@ const pages = {
   },
   caseStudies: {
     title: 'All Case Studies',
-    subtitle: 'Add, remove or reorder case studies.',
+    subtitle: 'Add, remove or reorder case studies, and edit the text on the /case-studies page.',
     sections: sections.filter((section) => section.page === 'caseStudies'),
   },
   serviceList: {
